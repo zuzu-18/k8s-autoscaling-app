@@ -1,4 +1,5 @@
-# Looks only at requests served by the new version. Two bad readings stop the release.
+# Looks only at requests served by the new version. Two bad readings roll it back.
+# Two readings without any traffic pause it until a person decides, because silence proves nothing.
 apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
 metadata:
@@ -8,11 +9,12 @@ spec:
   metrics:
     - name: error-rate
       initialDelay: 40s
-      interval: 15s
+      interval: 10s
       count: 4
       failureLimit: 1
-      # With no traffic there is nothing to judge, so the release continues.
-      successCondition: len(result) == 0 || isNaN(result[0]) || result[0] <= {{ .Values.canary.maxErrorRate }}
+      inconclusiveLimit: 1
+      successCondition: len(result) > 0 && result[0] <= {{ .Values.canary.maxErrorRate }}
+      failureCondition: len(result) > 0 && result[0] > {{ .Values.canary.maxErrorRate }}
       provider:
         prometheus:
           address: {{ .Values.canary.prometheus }}

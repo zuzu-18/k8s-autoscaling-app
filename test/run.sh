@@ -48,7 +48,7 @@ wait_for 60 "the minimum of 2 pods is not running" two
 
 echo "== 1. Scale with traffic"
 START=$(pods)
-load scale 40 100s 20 0
+load scale 40 75s 20 0
 PEAK=$START; T0=$SECONDS; UP=
 until finished scale; do
   N=$(pods); [ "${N:-0}" -gt "$PEAK" ] && PEAK=$N
@@ -61,14 +61,17 @@ wait_for 240 "did not scale back down" low
 echo "$START to $PEAK pods, $SCALE"
 
 echo "== 2. A good release"
-load good 20 200s 5 0; sleep 10
+load good 20 150s 5 0; sleep 10
 helm upgrade demo chart -n demo --reuse-values --set image.tag=v2 > /dev/null
 wait_for 280 "v2 was not released" settled v2
+GOODHASH=$($R jsonpath='{.status.currentPodHash}')
+READ=$(kubectl get analysisrun -n demo -l "rollouts-pod-template-hash=$GOODHASH" -o jsonpath='{.items[0].status.metricResults[0].successful}')
+[ "${READ:-0}" -ge 3 ] || fail "the release was not judged on real traffic"
 GOOD=$(result good) || fail "requests failed during the release"
 echo "$GOOD"
 
 echo "== 3. A bad release"
-load bad 20 150s 5 1; sleep 10
+load bad 20 100s 5 1; sleep 10
 BADAT=$SECONDS
 helm upgrade demo chart -n demo --reuse-values --set errorRate=50 > /dev/null
 aborted() { [ "$($R jsonpath='{.status.abort}')" = true ]; }
@@ -90,7 +93,7 @@ cat <<MD | tee -a "$SUMMARY"
 |---|---|
 | Pods under load | $START to $PEAK, 4 pods ready after $UP seconds |
 | Requests while scaling | $(n "$SCALE" requests), $(n "$SCALE" failed) failed |
-| Good release | $(n "$GOOD" requests) requests, $(n "$GOOD" failed) failed |
+| Good release | $(n "$GOOD" requests) requests, $(n "$GOOD" failed) failed. The error rate was checked $READ times |
 | Bad release | Stopped by itself after $STOPPED seconds. $(n "$BAD" failed) of $(n "$BAD" requests) requests failed |
 | Grafana dashboard | Loaded |
 MD

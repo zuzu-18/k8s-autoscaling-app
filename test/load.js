@@ -3,6 +3,9 @@ import http from 'k6/http';
 
 export const options = {
   discardResponseBodies: true,
+  // New visitors open new connections. Without this, the load would stick to the old pods
+  // and the new version would never be tested.
+  noConnectionReuse: true,
   scenarios: {
     load: {
       executor: 'constant-arrival-rate',
