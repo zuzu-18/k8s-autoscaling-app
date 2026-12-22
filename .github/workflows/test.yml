@@ -2,6 +2,7 @@ name: Test
 
 on:
   push:
+    paths-ignore: ['**.md']
   workflow_dispatch:
 
 permissions:
