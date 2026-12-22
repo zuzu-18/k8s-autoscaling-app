@@ -1,0 +1,22 @@
+# Looks only at requests served by the new version. Two bad readings stop the release.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: {{ .Release.Name }}-errors
+spec:
+  args: [{name: hash}]
+  metrics:
+    - name: error-rate
+      initialDelay: 40s
+      interval: 15s
+      count: 4
+      failureLimit: 1
+      # With no traffic there is nothing to judge, so the release continues.
+      successCondition: len(result) == 0 || isNaN(result[0]) || result[0] <= {{ .Values.canary.maxErrorRate }}
+      provider:
+        prometheus:
+          address: {{ .Values.canary.prometheus }}
+          query: |
+            sum(rate(http_requests_total{namespace="{{ .Release.Namespace }}",rollouts_pod_template_hash="{{ "{{args.hash}}" }}",code="500"}[1m]))
+            /
+            sum(rate(http_requests_total{namespace="{{ .Release.Namespace }}",rollouts_pod_template_hash="{{ "{{args.hash}}" }}"}[1m]))

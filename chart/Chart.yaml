@@ -1,0 +1,5 @@
+apiVersion: v2
+name: demo-app
+description: A web app that autoscales and releases with an automatic canary check
+type: application
+version: 0.1.0

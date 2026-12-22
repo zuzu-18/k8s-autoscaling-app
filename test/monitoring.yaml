@@ -1,0 +1,8 @@
+# Parts the test does not need are off. Do not copy the anonymous login to a real cluster.
+alertmanager: {enabled: false}
+nodeExporter: {enabled: false}
+kubeStateMetrics: {enabled: false}
+defaultRules: {create: false}
+grafana:
+  grafana.ini:
+    auth.anonymous: {enabled: true}

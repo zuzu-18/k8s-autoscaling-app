@@ -1,0 +1,26 @@
+image:
+  repository: k8s-autoscaling-app
+  tag: v1
+
+# Percent of requests that fail. Only for testing the automatic rollback.
+errorRate: 0
+
+resources:
+  requests: {cpu: 100m, memory: 32Mi}
+  limits: {memory: 64Mi}
+
+autoscaling:
+  min: 2
+  max: 8
+  cpuPercent: 60
+  # How long load must stay low before pods are removed.
+  scaleDownSeconds: 300
+
+canary:
+  # Roll back when more than this share of the new version's requests fail.
+  maxErrorRate: 0.01
+  prometheus: http://monitoring-kube-prometheus-prometheus.monitoring:9090
+
+monitoring:
+  # Must match the Helm release name of kube-prometheus-stack.
+  release: monitoring
